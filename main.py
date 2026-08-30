@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router as api_router
 from location_distance_router import router as location_distance_router
+from frontend_router import router as frontend_router
 from config import config
 
 app = FastAPI(
@@ -27,27 +28,7 @@ app.add_middleware(
 # Register routes
 app.include_router(api_router)
 app.include_router(location_distance_router)  # GPS + Ultrasonic module
-
-@app.get("/")
-def root():
-    return {
-        "system": config.PROJECT_NAME,
-        "version": config.VERSION,
-        "status": "RUNNING",
-        "documentation": "/docs",
-        "available_endpoints": [
-            "/health",
-            "/model/status",
-            "/detect/image",
-            "/detect/video",
-            "/detections/latest",
-            "/detections/history",
-            "/environment/current",
-            "/system/status",
-            "/events",
-            "/sync"
-        ]
-    }
+app.include_router(frontend_router)           # Web Dashboard UI
 
 if __name__ == "__main__":
     import uvicorn

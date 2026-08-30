@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MineSafe AI — Live Operations & Safety Dashboard</title>
+
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: rgba(21, 29, 46, 0.75);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-glow: rgba(59, 130, 246, 0.15);
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        /* Top Navigation Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 32px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .brand-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.5; }
+            100% { transform: scale(0.95); opacity: 1; }
+        }
+
+        .btn-docs {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-docs:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-blue);
+        }
+
+        /* Layout Grid Container */
+        .container {
+            max-width: 1440px;
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        /* Metrics Row */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-blue);
+        }
+
+        .metric-card.risk-low::before { background: var(--accent-green); }
+        .metric-card.risk-moderate::before { background: var(--accent-amber); }
+        .metric-card.risk-high::before { background: #f97316; }
+        .metric-card.risk-critical::before { background: var(--accent-red); }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .metric-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-icon {
+            font-size: 18px;
+            color: var(--accent-blue);
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .metric-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Main Dashboard Sections */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            color: var(--accent-blue);
+        }
+
+        /* Video Stream Frame */
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 16px;
+            border-radius: 8px;
+        }
+
+        .cam-select {
+            background: #1e293b;
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 13px;
+        }
+
+        /* Sensor Telemetry Widgets */
+        .telemetry-group {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .sensor-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .sensor-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .sensor-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .sensor-data {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--accent-cyan);
+        }
+
+        /* Form Inputs */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .input-field {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: var(--font-mono);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .btn-action:hover {
+            opacity: 0.9;
+        }
+
+        /* Events Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-family: var(--font-mono);
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-low { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .badge-moderate { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+        .badge-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid var(--accent-red); }
+        .badge-critical { background: var(--accent-red); color: #fff; box-shadow: 0 0 10px var(--accent-red); }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fa-solid fa-truck-monster"></i>
+            </div>
+            <div>
+                <div class="brand-title">MineSafe AI</div>
+                <div class="brand-subtitle">Dumper Detection & Distance Safety System</div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="status-pill">
+                <div class="pulse-dot"></div>
+                <span>EDGE SYSTEM ACTIVE</span>
+            </div>
+            <a href="/docs" target="_blank" class="btn-docs">
+                <i class="fa-solid fa-book-bookmark"></i> API Docs
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- Top Metrics Cards -->
+        <div class="metrics-grid">
+            
+            <!-- Risk Card -->
+            <div class="metric-card risk-low" id="riskCard">
+                <div class="metric-header">
+                    <span class="metric-title">Safety Risk Assessment</span>
+                    <div class="metric-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                </div>
+                <div class="metric-value" id="riskLevel">LOW</div>
+                <div class="metric-sub" id="riskReason">System operating normally</div>
+            </div>
+
+            <!-- Ultrasonic Distance -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Ultrasonic Sensor</span>
+                    <div class="metric-icon"><i class="fa-solid fa-ruler-horizontal"></i></div>
+                </div>
+                <div class="metric-value" id="ultrasonicValue">-- cm</div>
+                <div class="metric-sub" id="ultrasonicStatus">Status: Waiting for ESP32...</div>
+            </div>
+
+            <!-- GPS Coordinates -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">GPS Coordinates</span>
+                    <div class="metric-icon"><i class="fa-solid fa-location-dot"></i></div>
+                </div>
+                <div class="metric-value" style="font-size: 20px; line-height: 1.4;" id="gpsValue">
+                    Lat: --<br>Lon: --
+                </div>
+                <div class="metric-sub" id="gpsStatus">Source: ESP32 GPS / Laptop</div>
+            </div>
+
+            <!-- Weather & Visibility -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Weather & Visibility</span>
+                    <div class="metric-icon"><i class="fa-solid fa-cloud-sun"></i></div>
+                </div>
+                <div class="metric-value" id="weatherValue">CLEAR</div>
+                <div class="metric-sub" id="visibilityValue">Visibility: GOOD</div>
+            </div>
+
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+
+            <!-- Left: Video Stream -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-video"></i> Live Camera Feed & YOLOv8 Detection
+                    </div>
+                    <span class="badge badge-low" id="dumperCountBadge">0 DUMPERS</span>
+                </div>
+
+                <div class="video-container">
+                    <img src="/stream/feed?camera_id=0" id="videoStream" class="video-stream" alt="Live Camera Stream">
+                </div>
+
+                <div class="video-controls">
+                    <div style="font-size: 13px; color: var(--text-muted);">
+                        <i class="fa-solid fa-camera"></i> Active Input:
+                        <select class="cam-select" id="cameraSelect" onchange="changeCamera(this.value)">
+                            <option value="0">Camera #0 (Default)</option>
+                            <option value="1">Camera #1 (External USB)</option>
+                        </select>
+                    </div>
+                    <button class="btn-action" onclick="refreshFeed()">
+                        <i class="fa-solid fa-rotate-right"></i> Reconnect Stream
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Sensor Telemetry & Tools -->
+            <div class="telemetry-group">
+                
+                <!-- GPS & Distance Updates -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-microchip"></i> ESP32 Sensor Telemetry
+                        </div>
+                    </div>
+
+                    <div class="sensor-box">
+                        <div class="sensor-row">
+                            <span class="sensor-label">Ultrasonic Distance (cm)</span>
+                            <span class="sensor-data" id="boxDistCm">-- cm</span>
+                        </div>
+                        <div class="sensor-row">
+                            <span class="sensor-label">Distance in Meters</span>
+                            <span class="sensor-data" id="boxDistM">-- m</span>
+                        </div>
+                        <div class="sensor-row">
+                            <span class="sensor-label">Proximity Classification</span>
+                            <span class="sensor-data" id="boxDistStatus">--</span>
+                        </div>
+                    </div>
+
+                    <div class="sensor-box" style="margin-top: 12px;">
+                        <div class="sensor-row">
+                            <span class="sensor-label">Latitude</span>
+                            <span class="sensor-data" id="boxLat">--</span>
+                        </div>
+                        <div class="sensor-row">
+                            <span class="sensor-label">Longitude</span>
+                            <span class="sensor-data" id="boxLon">--</span>
+                        </div>
+                        <div class="sensor-row">
+                            <span class="sensor-label">Last ESP32 Sync</span>
+                            <span class="sensor-data" style="font-size: 12px;" id="boxTime">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Haversine Calculator -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-route"></i> Haversine Distance Calculator
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+                        Calculate distance between two GPS locations (meters/km):
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="calcLat1" class="input-field" placeholder="Lat 1 (e.g. 12.9716)">
+                        <input type="text" id="calcLon1" class="input-field" placeholder="Lon 1 (e.g. 77.5946)">
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="calcLat2" class="input-field" placeholder="Lat 2 (e.g. 13.0827)">
+                        <input type="text" id="calcLon2" class="input-field" placeholder="Lon 2 (e.g. 80.2707)">
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                        <button class="btn-action" onclick="computeDistance()">
+                            <i class="fa-solid fa-calculator"></i> Calculate
+                        </button>
+                        <div id="calcResult" style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan);">--</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Recent Detections Log Table -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fa-solid fa-list-check"></i> Recent Safety Detection Events
+                </div>
+                <button class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="fetchEventLog()">
+                    <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Camera ID</th>
+                            <th>Dumpers Detected</th>
+                            <th>Weather / Fog</th>
+                            <th>Visibility</th>
+                            <th>Safety Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventsTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted);">
+                                Loading detection events history...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script for Live Auto-Polling & Telemetry -->
+    <script>
+        function changeCamera(camId) {
+            document.getElementById('videoStream').src = `/stream/feed?camera_id=${camId}&t=${new Date().getTime()}`;
+        }
+
+        function refreshFeed() {
+            const camId = document.getElementById('cameraSelect').value;
+            changeCamera(camId);
+        }
+
+        async function fetchSensorData() {
+            try {
+                const res = await fetch('/location-distance');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                // Ultrasonic
+                if (data.distance) {
+                    const cm = data.distance.distance_cm;
+                    const m = data.distance.distance_m;
+                    const status = data.distance.status;
+
+                    document.getElementById('ultrasonicValue').innerText = `${cm} cm`;
+                    document.getElementById('ultrasonicStatus').innerText = `Status: ${status} (${m} m)`;
+
+                    document.getElementById('boxDistCm').innerText = `${cm} cm`;
+                    document.getElementById('boxDistM').innerText = `${m} m`;
+                    document.getElementById('boxDistStatus').innerText = status;
+                }
+
+                // Location
+                if (data.location) {
+                    const lat = data.location.latitude;
+                    const lon = data.location.longitude;
+
+                    if (lat !== null && lon !== null) {
+                        document.getElementById('gpsValue').innerHTML = `Lat: ${lat}<br>Lon: ${lon}`;
+                        document.getElementById('boxLat').innerText = lat;
+                        document.getElementById('boxLon').innerText = lon;
+                    } else {
+                        document.getElementById('gpsValue').innerHTML = `Lat: None<br>Lon: None`;
+                        document.getElementById('boxLat').innerText = 'No Fix';
+                        document.getElementById('boxLon').innerText = 'No Fix';
+                    }
+                }
+
+                if (data.timestamp) {
+                    document.getElementById('boxTime').innerText = new Date(data.timestamp).toLocaleTimeString();
+                }
+
+            } catch (err) {
+                console.error("Telemetry fetch error:", err);
+            }
+        }
+
+        async function fetchLatestDetections() {
+            try {
+                const res = await fetch('/detections/latest');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                // Dumper count badge
+                const count = data.detections_count || (data.detections ? data.detections.length : 0);
+                document.getElementById('dumperCountBadge').innerText = `${count} DUMPER${count !== 1 ? 'S' : ''}`;
+
+                // Environment
+                if (data.environment) {
+                    const weather = (data.environment.visual_condition || 'clear').toUpperCase();
+                    const vis = (data.environment.visibility_level || 'good').toUpperCase();
+
+                    document.getElementById('weatherValue').innerText = weather;
+                    document.getElementById('visibilityValue').innerText = `Visibility: ${vis}`;
+                }
+
+                // Safety Assessment
+                if (data.safety_assessment) {
+                    const risk = data.safety_assessment.risk_level || 'LOW';
+                    const reason = data.safety_assessment.reason || 'Normal operating conditions';
+
+                    const riskCard = document.getElementById('riskCard');
+                    const riskLevelEl = document.getElementById('riskLevel');
+
+                    riskLevelEl.innerText = risk;
+                    document.getElementById('riskReason').innerText = reason;
+
+                    riskCard.className = `metric-card risk-${risk.toLowerCase()}`;
+                }
+
+            } catch (err) {
+                console.error("Detections fetch error:", err);
+            }
+        }
+
+        async function fetchEventLog() {
+            try {
+                const res = await fetch('/events?limit=10');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                const events = data.events || [];
+                const tbody = document.getElementById('eventsTableBody');
+
+                if (events.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No events recorded yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = events.map(ev => {
+                    const time = new Date(ev.timestamp).toLocaleTimeString();
+                    const cam = ev.camera_id || 'CAM_01';
+                    const count = ev.detections_count || 0;
+                    const weather = (ev.environment?.visual_condition || 'clear').toUpperCase();
+                    const vis = (ev.environment?.visibility_level || 'good').toUpperCase();
+                    const risk = (ev.safety_assessment?.risk_level || 'LOW').toUpperCase();
+
+                    const badgeClass = `badge-${risk.toLowerCase()}`;
+
+                    return `
+                        <tr>
+                            <td>${time}</td>
+                            <td>${cam}</td>
+                            <td>${count} Dumper(s)</td>
+                            <td>${weather}</td>
+                            <td>${vis}</td>
+                            <td><span class="badge ${badgeClass}">${risk}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error("Event log fetch error:", err);
+            }
+        }
+
+        async function computeDistance() {
+            const lat1 = parseFloat(document.getElementById('calcLat1').value);
+            const lon1 = parseFloat(document.getElementById('calcLon1').value);
+            const lat2 = parseFloat(document.getElementById('calcLat2').value);
+            const lon2 = parseFloat(document.getElementById('calcLon2').value);
+
+            if (isNaN(lat1) || isNaN(lon1) || isNaN(lat2) || isNaN(lon2)) {
+                document.getElementById('calcResult').innerText = "Enter valid numbers";
+                return;
+            }
+
+            try {
+                const res = await fetch('/gps-distance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lat1, lon1, lat2, lon2 })
+                });
+                const data = await res.json();
+
+                document.getElementById('calcResult').innerText = `${data.distance_m} m (${data.distance_km} km)`;
+            } catch (err) {
+                document.getElementById('calcResult').innerText = "Calculation Error";
+            }
+        }
+
+        // Auto-refresh interval (1 second loop)
+        setInterval(() => {
+            fetchSensorData();
+            fetchLatestDetections();
+        }, 1000);
+
+        // Initial fetch
+        fetchSensorData();
+        fetchLatestDetections();
+        fetchEventLog();
+    </script>
+</body>
+</html>
