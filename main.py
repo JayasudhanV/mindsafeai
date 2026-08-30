@@ -6,6 +6,7 @@ FastAPI web app setup with API router inclusion.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router as api_router
+from location_distance_router import router as location_distance_router
 from config import config
 
 app = FastAPI(
@@ -25,6 +26,7 @@ app.add_middleware(
 
 # Register routes
 app.include_router(api_router)
+app.include_router(location_distance_router)  # GPS + Ultrasonic module
 
 @app.get("/")
 def root():
