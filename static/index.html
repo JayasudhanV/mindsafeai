@@ -387,6 +387,14 @@
             opacity: 0.9;
         }
 
+        .btn-green {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+        }
+
+        .btn-amber {
+            background: linear-gradient(135deg, var(--accent-amber), #d97706);
+        }
+
         /* Events Table */
         .table-container {
             overflow-x: auto;
@@ -481,8 +489,8 @@
                     <span class="metric-title">Ultrasonic Sensor</span>
                     <div class="metric-icon"><i class="fa-solid fa-ruler-horizontal"></i></div>
                 </div>
-                <div class="metric-value" id="ultrasonicValue">-- cm</div>
-                <div class="metric-sub" id="ultrasonicStatus">Status: Waiting for ESP32...</div>
+                <div class="metric-value" id="ultrasonicValue">0.0 cm</div>
+                <div class="metric-sub" id="ultrasonicStatus">Status: NO_OBJECT (0.0 m)</div>
             </div>
 
             <!-- GPS Coordinates -->
@@ -494,7 +502,7 @@
                 <div class="metric-value" style="font-size: 20px; line-height: 1.4;" id="gpsValue">
                     Lat: --<br>Lon: --
                 </div>
-                <div class="metric-sub" id="gpsStatus">Source: ESP32 GPS / Laptop</div>
+                <div class="metric-sub" id="gpsStatus">Source: ESP32 / Simulator</div>
             </div>
 
             <!-- Weather & Visibility -->
@@ -548,20 +556,23 @@
                         <div class="card-title">
                             <i class="fa-solid fa-microchip"></i> ESP32 Sensor Telemetry
                         </div>
+                        <button class="btn-action btn-amber" style="padding: 4px 10px; font-size: 11px;" id="simBtn" onclick="toggleSimulation()">
+                            <i class="fa-solid fa-play"></i> Start Demo Sim
+                        </button>
                     </div>
 
                     <div class="sensor-box">
                         <div class="sensor-row">
                             <span class="sensor-label">Ultrasonic Distance (cm)</span>
-                            <span class="sensor-data" id="boxDistCm">-- cm</span>
+                            <span class="sensor-data" id="boxDistCm">0.0 cm</span>
                         </div>
                         <div class="sensor-row">
                             <span class="sensor-label">Distance in Meters</span>
-                            <span class="sensor-data" id="boxDistM">-- m</span>
+                            <span class="sensor-data" id="boxDistM">0.0 m</span>
                         </div>
                         <div class="sensor-row">
                             <span class="sensor-label">Proximity Classification</span>
-                            <span class="sensor-data" id="boxDistStatus">--</span>
+                            <span class="sensor-data" id="boxDistStatus">NO_OBJECT</span>
                         </div>
                     </div>
 
@@ -577,6 +588,22 @@
                         <div class="sensor-row">
                             <span class="sensor-label">Last ESP32 Sync</span>
                             <span class="sensor-data" style="font-size: 12px;" id="boxTime">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Manual Sensor Tester -->
+                    <div style="margin-top: 16px; border-top: 1px solid var(--card-border); padding-top: 14px;">
+                        <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">
+                            <i class="fa-solid fa-sliders"></i> Manual Sensor Tester:
+                        </div>
+                        <div class="input-group">
+                            <input type="text" id="manualLat" class="input-field" placeholder="Lat (13.0094)">
+                            <input type="text" id="manualLon" class="input-field" placeholder="Lon (80.0045)">
+                            <button class="btn-action" style="padding: 6px 12px;" onclick="sendManualLocation()">Set GPS</button>
+                        </div>
+                        <div class="input-group">
+                            <input type="number" id="manualDist" class="input-field" placeholder="Distance in cm (e.g. 145)">
+                            <button class="btn-action btn-green" style="padding: 6px 12px;" onclick="sendManualDistance()">Set Dist</button>
                         </div>
                     </div>
                 </div>
@@ -652,6 +679,8 @@
 
     <!-- Script for Live Auto-Polling & Telemetry -->
     <script>
+        let simInterval = null;
+
         function changeCamera(camId) {
             document.getElementById('videoStream').src = `/stream/feed?camera_id=${camId}&t=${new Date().getTime()}`;
         }
@@ -703,6 +732,62 @@
 
             } catch (err) {
                 console.error("Telemetry fetch error:", err);
+            }
+        }
+
+        async function sendManualLocation() {
+            const lat = parseFloat(document.getElementById('manualLat').value);
+            const lon = parseFloat(document.getElementById('manualLon').value);
+            if (isNaN(lat) || isNaN(lon)) return alert("Enter valid latitude and longitude");
+
+            await fetch('/location/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitude: lat, longitude: lon })
+            });
+            fetchSensorData();
+        }
+
+        async function sendManualDistance() {
+            const dist = parseFloat(document.getElementById('manualDist').value);
+            if (isNaN(dist)) return alert("Enter a valid distance in cm");
+
+            await fetch('/distance/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ distance_cm: dist })
+            });
+            fetchSensorData();
+        }
+
+        function toggleSimulation() {
+            const btn = document.getElementById('simBtn');
+            if (simInterval) {
+                clearInterval(simInterval);
+                simInterval = null;
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> Start Demo Sim`;
+                btn.className = "btn-action btn-amber";
+            } else {
+                simInterval = setInterval(async () => {
+                    // Generate subtle variations around standard coordinates
+                    const randomDist = (80 + Math.random() * 150).toFixed(1);
+                    const randomLat = (13.009443 + (Math.random() - 0.5) * 0.001).toFixed(6);
+                    const randomLon = (80.004525 + (Math.random() - 0.5) * 0.001).toFixed(6);
+
+                    await fetch('/location/update', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ latitude: parseFloat(randomLat), longitude: parseFloat(randomLon) })
+                    });
+                    await fetch('/distance/update', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ distance_cm: parseFloat(randomDist) })
+                    });
+                }, 2000);
+
+                btn.innerHTML = `<i class="fa-solid fa-pause"></i> Stop Sim`;
+                btn.className = "btn-action";
             }
         }
 
